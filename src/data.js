@@ -17,6 +17,19 @@ export async function fetchMaterials() {
   return data || [];
 }
 
+/** Busca a tabela inteira em páginas (o Supabase devolve no máximo 1000 linhas por vez). */
+async function fetchAllRows(table, orderBy) {
+  const size = 1000;
+  const rows = [];
+  for (;;) {
+    const query = orderBy.reduce((q, col) => q.order(col), supabase.from(table).select("*"));
+    const { data, error } = await query.range(rows.length, rows.length + size - 1);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < size) return { data: rows, error: null };
+  }
+}
+
 /**
  * Traz TODOS os produtos, inclusive os excluídos (`deleted_at` preenchido) —
  * eles continuam no banco pra que vendas antigas ainda achem o produto
@@ -24,9 +37,9 @@ export async function fetchMaterials() {
  */
 export async function fetchProductsFull() {
   const [{ data: prods }, { data: pMats }, { data: kitItems }] = await Promise.all([
-    supabase.from("products").select("*").order("name"),
-    supabase.from("product_materials").select("*"),
-    supabase.from("product_kit_items").select("*"),
+    fetchAllRows("products", ["name", "id"]),
+    fetchAllRows("product_materials", ["id"]),
+    fetchAllRows("product_kit_items", ["id"]),
   ]);
   return (prods || []).map((p) => ({
     ...p,
@@ -238,6 +251,23 @@ export function unitsToDeduct(original, newStock) {
     return Math.max(0, stock - (Number(original.stock_qty) || 0));
   }
   return stock;
+}
+
+/**
+ * Materiais a descontar ao salvar `form` por cima de `original`: as peças a
+ * mais no estoque, e a diferença de ficha das peças que já estavam nele
+ * (material novo ou trocado). Quantidade negativa = volta pro estoque.
+ */
+export function usageForSave(original, form, materials) {
+  const units = unitsToDeduct(original, form.stock_qty);
+  const added = materialUsage(form, units, materials);
+  const alreadyDeducted = original?.id && (original.materials_deducted || Number(original.produced_count) > 0);
+  if (!alreadyDeducted) return added;
+  const kept = Math.min(Number(original.stock_qty) || 0, Number(form.stock_qty) || 0);
+  const before = materialUsage(original, kept, materials).map((u) => ({ ...u, qty: -u.qty }));
+  return mergeUsage([added, materialUsage(form, kept, materials), before])
+    .map((u) => ({ ...u, qty: Math.round(u.qty * 1e6) / 1e6 }))
+    .filter((u) => u.qty !== 0);
 }
 
 /** Tira do estoque de materiais o uso calculado (lê o estoque atual do banco antes). */

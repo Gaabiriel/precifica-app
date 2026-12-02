@@ -4,7 +4,7 @@ import { Card, Button, Field, inputStyle, iconBtn, Modal, ConfirmModal, Carousel
 import ProductDetailModal from "../components/ProductDetailModal.jsx";
 import { brl, computeProductCost } from "../pricing.js";
 import { supabase } from "../supabaseClient";
-import { useCatalogData, saveProduct, deleteProduct, usesOldMaterial, productLabel, materialUsage, unitsToDeduct, deductMaterials, syncCatalogPrices, fetchProductCategories } from "../data.js";
+import { useCatalogData, saveProduct, deleteProduct, usesOldMaterial, productLabel, materialUsage, unitsToDeduct, usageForSave, deductMaterials, syncCatalogPrices, fetchProductCategories } from "../data.js";
 
 const MAX_IMAGES = 5;
 const GRID_MIN_CARD = 270;
@@ -284,7 +284,7 @@ function ProductModal({ theme, product, materials, products, settings, categorie
   const calc = useMemo(() => computeProductCost(form, materials, products, settings), [form, materials, products, settings]);
   const [deduct, setDeduct] = useState(true);
   const deductUnits = unitsToDeduct(product, form.stock_qty);
-  const usage = useMemo(() => materialUsage(form, deductUnits, materials), [form, deductUnits, materials]);
+  const usage = useMemo(() => usageForSave(product, form, materials), [product, form, materials]);
   const submit = () => form.name.trim() && onSave({ ...form, materials_deducted: true }, deduct ? usage : []);
 
   const uploadImages = async (fileList) => {

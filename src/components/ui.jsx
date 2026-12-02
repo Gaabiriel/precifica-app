@@ -235,7 +235,7 @@ export function MaterialUsageList({ theme, usage }) {
           <div key={material.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
             <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{material.name}</span>
             <span style={{ whiteSpace: "nowrap", color: after < 0 ? theme.danger : theme.textMuted }}>
-              − {fmtQty(qty)} {material.unit} · fica {fmtQty(after)} {material.unit}
+              {qty < 0 ? "+" : "−"} {fmtQty(Math.abs(qty))} {material.unit} · fica {fmtQty(after)} {material.unit}
             </span>
           </div>
         );
@@ -254,7 +254,7 @@ export function MaterialDeductionBox({ theme, usage, units, checked, onChange, h
     const msg = units > 0
       ? "Os materiais dessa ficha são antigos (sem estoque controlado), então não há o que descontar."
       : Number(stock) > 0
-        ? "Os materiais das peças em estoque já foram descontados. Se aumentar a quantidade em estoque, o aumento é descontado."
+        ? "Os materiais das peças em estoque já foram descontados. Se aumentar a quantidade em estoque ou mudar os materiais da ficha, a diferença é descontada."
         : "Preencha a \"Quantidade em estoque\" (peças prontas) pra descontar os materiais delas do estoque.";
     return (
       <div style={{ border: `1px dashed ${theme.border}`, borderRadius: 10, padding: "10px 12px", margin: "0 0 14px", background: theme.surface }}>
@@ -267,7 +267,7 @@ export function MaterialDeductionBox({ theme, usage, units, checked, onChange, h
     <div style={{ border: `1px solid ${checked ? theme.primary : theme.border}`, borderRadius: 10, padding: "10px 12px", margin: "0 0 14px", background: theme.surface }}>
       <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", marginBottom: checked ? 8 : 0 }}>
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        Descontar materiais do estoque ({fmtQty(units)} un.)
+        {units > 0 ? `Descontar materiais do estoque (${fmtQty(units)} un.)` : "Ajustar estoque de materiais (a ficha mudou)"}
       </label>
       {checked
         ? <MaterialUsageList theme={theme} usage={usage} />
