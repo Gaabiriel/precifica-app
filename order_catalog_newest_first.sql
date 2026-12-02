@@ -1,5 +1,4 @@
--- Catálogo público: produtos mais novos aparecem primeiro (dentro de cada
--- categoria; as categorias continuam em ordem alfabética, sem categoria por último).
+-- Catálogo público: produtos mais novos aparecem primeiro.
 -- Rode uma vez no SQL Editor do Supabase. Pode rodar de novo sem problema.
 
 create or replace function public.get_public_catalog(p_slug text)
@@ -28,7 +27,7 @@ as $$
         'in_stock', p.stock_qty > 0,
         'price', case when p.catalog_show_price then p.catalog_price end,
         'category', c.name
-      ) order by c.name nulls last, p.created_at desc, p.name)
+      ) order by p.created_at desc, p.name)
       from public.products p
       left join public.product_categories c on c.id = p.category_id
       where p.owner_id = s.owner_id and p.show_in_catalog and p.deleted_at is null

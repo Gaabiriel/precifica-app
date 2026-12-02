@@ -45,9 +45,9 @@ export default function PublicCatalog({ slug }) {
 
   const products = catalog?.products || [];
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
-  // o banco já devolve ordenado por categoria (sem categoria por último) e, dentro dela, do mais novo pro mais antigo
+  // o banco devolve os produtos do mais novo pro mais antigo; as categorias ficam em ordem alfabética
   const categories = useMemo(() => {
-    const names = [...new Set(products.map((p) => p.category).filter(Boolean))];
+    const names = [...new Set(products.map((p) => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
     if (names.length && products.some((p) => !p.category)) names.push(OTHER);
     return names;
   }, [products]);
@@ -59,11 +59,12 @@ export default function PublicCatalog({ slug }) {
       && (!needle || [p.name, p.color, p.main_material].some((v) => (v || "").toLowerCase().includes(needle))));
   }, [products, q, category]);
   const sections = useMemo(() => {
-    if (!categories.length) return [{ name: null, items: filtered }];
+    // sem categoria escolhida: lista única, pra as novidades aparecerem primeiro
+    if (!category || !categories.length) return [{ name: null, items: filtered }];
     return categories
       .map((name) => ({ name, items: filtered.filter((p) => categoryOf(p) === name) }))
       .filter((sec) => sec.items.length);
-  }, [categories, filtered]);
+  }, [categories, category, filtered]);
 
   // ignora itens do carrinho que saíram do catálogo
   const cartItems = Object.entries(cart).filter(([id, qty]) => byId[id] && qty > 0).map(([id, qty]) => ({ product: byId[id], qty }));
