@@ -272,7 +272,7 @@ export default function Products({ theme, ownerId, nicheId, showToast, maxProduc
 
 function ProductModal({ theme, product, materials, products, settings, categories, onClose, onSave }) {
   const [form, setForm] = useState({
-    name: "", image_urls: [], labor_minutes: 30, notes: "", dimensions: "", is_kit: false,
+    name: "", image_urls: [], labor_minutes: 30, notes: "", dimensions: "",
     main_material: "", color: "", stock_qty: 0, show_in_catalog: false, catalog_show_price: true,
     bom: [], kitItems: [], margin_percent: settings.default_margin_percent, sale_price_override: null,
     ...product,

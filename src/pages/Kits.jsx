@@ -238,7 +238,7 @@ export default function Kits({ theme, ownerId, nicheId, showToast, maxProducts }
 
 function KitModal({ theme, kit, materials, products, settings, categories, onClose, onSave }) {
   const [form, setForm] = useState({
-    name: "", image_urls: [], labor_minutes: 0, dimensions: "", is_kit: true, stock_qty: 0, color: "",
+    name: "", image_urls: [], labor_minutes: 0, dimensions: "", stock_qty: 0, color: "",
     show_in_catalog: false, catalog_show_price: true,
     bom: [], kitItems: [], margin_percent: settings.default_margin_percent, sale_price_override: null,
     ...kit,
