@@ -4,6 +4,7 @@ import { Card, Button, Field, inputStyle, iconBtn, Modal, ConfirmModal, Carousel
 import ProductDetailModal from "../components/ProductDetailModal.jsx";
 import { brl, computeProductCost } from "../pricing.js";
 import { supabase } from "../supabaseClient";
+import { uploadImage, thumbUrl } from "../images.js";
 import { useCatalogData, saveProduct, deleteProduct, usesOldMaterial, productLabel, materialUsage, unitsToDeduct, usageForSave, deductMaterials, syncCatalogPrices, fetchProductCategories } from "../data.js";
 
 const MAX_IMAGES = 5;
@@ -294,13 +295,8 @@ function ProductModal({ theme, product, materials, products, settings, categorie
     const { data: userData } = await supabase.auth.getUser();
     const uploaded = [];
     for (const file of files) {
-      const ext = file.name.split(".").pop();
-      const path = `${userData.user.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file);
-      if (!error) {
-        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-        uploaded.push(data.publicUrl);
-      }
+      const { url, error } = await uploadImage(userData.user.id, file);
+      if (!error && url) uploaded.push(url);
     }
     set("image_urls", [...(form.image_urls || []), ...uploaded]);
     setUploading(false);
@@ -357,7 +353,7 @@ function ProductModal({ theme, product, materials, products, settings, categorie
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(form.image_urls || []).map((url, idx) => (
             <div key={idx} style={{ position: "relative", width: 64, height: 64, borderRadius: 8, overflow: "hidden", border: `1px solid ${theme.border}` }}>
-              <img src={url} alt="" onClick={() => setLightboxIdx(idx)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
+              <img src={thumbUrl(url)} loading="lazy" decoding="async" alt="" onClick={() => setLightboxIdx(idx)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
               <button onClick={() => removeImage(idx)} style={{ position: "absolute", top: 2, right: 2, width: 18, height: 18, borderRadius: "50%", border: "none", background: "rgba(0,0,0,0.6)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
                 <X size={11} />
               </button>

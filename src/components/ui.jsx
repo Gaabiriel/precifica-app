@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ImageOff, MoreVertical, LayoutGrid, List, Eye, Pencil, Copy, Trash2 } from "lucide-react";
 import { brl } from "../pricing.js";
+import { thumbUrl } from "../images.js";
 
 export function Spinner({ theme, size = 15, style }) {
   return (
@@ -418,7 +419,7 @@ export function MaterialDetailModal({ theme, material, onClose }) {
   return (
     <Modal theme={theme} title={material.name} onClose={onClose} width={420}>
       {images[0] ? (
-        <img src={images[0]} alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: 160, objectFit: "cover", borderRadius: 8, marginBottom: 14, cursor: "zoom-in" }} />
+        <img src={thumbUrl(images[0])} loading="lazy" decoding="async" alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: 160, objectFit: "cover", borderRadius: 8, marginBottom: 14, cursor: "zoom-in" }} />
       ) : (
         <div style={{ height: 160, borderRadius: 8, background: theme.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
           <ImageOff size={26} color={theme.textMuted} />
@@ -505,7 +506,7 @@ export function Carousel({ theme, images, height = 200 }) {
   }
   return (
     <div style={{ position: "relative", height, borderRadius: 8, overflow: "hidden", background: theme.surfaceAlt }}>
-      <img src={list[current]} alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
+      <img src={thumbUrl(list[current])} loading="lazy" decoding="async" alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
       {list.length > 1 && (
         <>
           <button onClick={() => setIdx((current - 1 + list.length) % list.length)} style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", width: 28, height: 28, borderRadius: "50%", border: "none", background: "rgba(0,0,0,0.45)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
@@ -583,7 +584,7 @@ export function Thumb({ theme, images, size = 38 }) {
   return (
     <div style={{ width: size, height: size, borderRadius: 6, overflow: "hidden", background: theme.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
       {list[0] ? (
-        <img src={list[0]} alt="" onClick={() => { setIdx(0); setOpen(true); }} style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
+        <img src={thumbUrl(list[0])} loading="lazy" decoding="async" alt="" onClick={() => { setIdx(0); setOpen(true); }} style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
       ) : (
         <ImageOff size={Math.round(size * 0.42)} color={theme.textMuted} />
       )}

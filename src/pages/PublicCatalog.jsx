@@ -6,6 +6,7 @@ import { Search, ShoppingBag, Plus, Minus, X, MessageCircle, Ruler, Layers } fro
 import { Carousel, Modal, Button, inputStyle } from "../components/ui.jsx";
 import { FALLBACK_THEME, SERIF } from "../theme";
 import { brl } from "../pricing.js";
+import { thumbUrl } from "../images.js";
 import { fetchPublicCatalog, productLabel } from "../data.js";
 
 const OTHER = "Outros"; // produtos sem categoria, quando a loja usa categorias
@@ -251,7 +252,7 @@ function CartModal({ theme, store, items, onQty, onClose }) {
       {items.map(({ product, qty }) => (
         <div key={product.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 0", borderBottom: `1px solid ${theme.border}` }}>
           <div style={{ width: 48, height: 48, borderRadius: 8, overflow: "hidden", background: theme.surfaceAlt, flexShrink: 0 }}>
-            {product.image_urls?.[0] && <img src={product.image_urls[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+            {product.image_urls?.[0] && <img src={thumbUrl(product.image_urls[0])} loading="lazy" decoding="async" alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 13.5, fontWeight: 700, lineHeight: 1.3 }}>{productLabel(product)}</div>

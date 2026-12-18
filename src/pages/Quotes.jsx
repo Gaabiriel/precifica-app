@@ -3,6 +3,7 @@ import { Plus, Trash2, FileDown, FileText, ChevronRight, MessageCircle, Pencil, 
 import { Card, Button, Field, inputStyle, iconBtn, Modal, Spinner } from "../components/ui.jsx";
 import { brl, computeProductCost } from "../pricing.js";
 import { supabase } from "../supabaseClient";
+import { thumbUrl } from "../images.js";
 import { useCatalogData, fetchQuotes, productLabel } from "../data.js";
 import { computeQuote, fillPlaceholders, downloadQuotePdf } from "../quotePdf.js";
 
@@ -80,7 +81,7 @@ function usePdfDownload(showToast) {
 function QuoteThumb({ theme, url, size = 36 }) {
   return (
     <div style={{ width: size, height: size, borderRadius: 7, overflow: "hidden", background: theme.surfaceAlt, border: `1px solid ${theme.border}`, flexShrink: 0 }}>
-      {url && <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+      {url && <img src={thumbUrl(url)} loading="lazy" decoding="async" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
     </div>
   );
 }

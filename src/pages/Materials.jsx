@@ -4,6 +4,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianG
 import { Card, Button, Field, inputStyle, iconBtn, Modal, ConfirmModal, ActionsMenu, UNIT_OPTIONS, Pagination, SortHeader, Spinner, Lightbox, MaterialUsageList } from "../components/ui.jsx";
 import { brl } from "../pricing.js";
 import { supabase } from "../supabaseClient";
+import { uploadImage, thumbUrl } from "../images.js";
 import {
   fetchMaterials, fetchCategories, saveMaterial, deleteMaterial, fetchProductsFull, activeProducts,
   productLabel, materialUsage, mergeUsage, deductMaterials, markMaterialsDeducted, syncCatalogPrices,
@@ -261,7 +262,7 @@ function MaterialThumb({ theme, images, size = 32 }) {
   return (
     <div style={{ width: size, height: size, borderRadius: 6, overflow: "hidden", background: theme.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
       {list[0] ? (
-        <img src={list[0]} alt="" onClick={() => { setIdx(0); setLightbox(true); }} style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
+        <img src={thumbUrl(list[0])} loading="lazy" decoding="async" alt="" onClick={() => { setIdx(0); setLightbox(true); }} style={{ width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
       ) : (
         <ImageOff size={Math.round(size * 0.45)} color={theme.textMuted} />
       )}
@@ -287,13 +288,8 @@ function MaterialModal({ theme, material, categories, onClose, onSave }) {
     const { data: userData } = await supabase.auth.getUser();
     const uploaded = [];
     for (const file of files) {
-      const ext = file.name.split(".").pop();
-      const path = `${userData.user.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from("product-images").upload(path, file);
-      if (!error) {
-        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-        uploaded.push(data.publicUrl);
-      }
+      const { url, error } = await uploadImage(userData.user.id, file);
+      if (!error && url) uploaded.push(url);
     }
     set("image_urls", [...(form.image_urls || []), ...uploaded]);
     setUploading(false);
@@ -318,7 +314,7 @@ function MaterialModal({ theme, material, categories, onClose, onSave }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(form.image_urls || []).map((url, idx) => (
             <div key={idx} style={{ position: "relative", width: 56, height: 56, borderRadius: 8, overflow: "hidden", border: `1px solid ${theme.border}` }}>
-              <img src={url} alt="" onClick={() => setLightboxIdx(idx)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
+              <img src={thumbUrl(url)} loading="lazy" decoding="async" alt="" onClick={() => setLightboxIdx(idx)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
               <button onClick={() => removeImage(idx)} style={{ position: "absolute", top: 2, right: 2, width: 16, height: 16, borderRadius: "50%", border: "none", background: "rgba(0,0,0,0.6)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
                 <X size={10} />
               </button>

@@ -6,6 +6,7 @@ import {
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { Card, StatCard, Button, Modal, inputStyle } from "../components/ui.jsx";
 import { brl, computeProductCost } from "../pricing.js";
+import { thumbUrl } from "../images.js";
 import { SERIF } from "../theme.js";
 import {
   fetchMaterials, fetchProductsFull, activeProducts, fetchSettings, fetchSalesSince, fetchAllSales,
@@ -443,7 +444,7 @@ function TopProductWidget({ theme, topProduct }) {
   return (
     <Card theme={theme} style={{ padding: 18, flex: "1 1 280px", display: "flex", alignItems: "center", gap: 12, overflow: "hidden" }}>
       {topProduct?.image ? (
-        <img src={topProduct.image} alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover", flexShrink: 0, border: `1px solid ${theme.border}` }} />
+        <img src={thumbUrl(topProduct.image)} loading="lazy" decoding="async" alt="" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover", flexShrink: 0, border: `1px solid ${theme.border}` }} />
       ) : (
         <div style={{ width: 52, height: 52, borderRadius: 10, background: theme.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <Award size={20} color={theme.textMuted} />
