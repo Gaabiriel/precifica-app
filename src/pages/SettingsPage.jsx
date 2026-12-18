@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Save, Upload, X, Plus, Pencil, Trash2, Tag, Store, Copy, ExternalLink, FileText } from "lucide-react";
+import { Save, Upload, X, Plus, Pencil, Trash2, Tag, Store, Copy, ExternalLink, FileText, Images, Search, Square } from "lucide-react";
 import { Card, Button, Field, inputStyle, iconBtn, Modal, ConfirmModal, ActionsMenu, Spinner } from "../components/ui.jsx";
 import {
   fetchSettings, saveSettingsRow, updateProfileLogo, fetchCategories, saveCategory, deleteCategory,
   fetchProductCategories, saveProductCategory, deleteProductCategory,
   syncCatalogPrices, catalogUrl, slugify, normalizeWhatsapp,
 } from "../data.js";
-import { supabase } from "../supabaseClient";
+import { uploadLogo as uploadLogoFile } from "../images.js";
+import { optimizePhotos, listOrphans, deleteFiles } from "../photoOptimizer.js";
 import { QUOTE_TEXT_SUGGESTIONS, DEFAULT_THANKS } from "../quotePdf.js";
 
 export default function SettingsPage({ theme, ownerId, nicheId, showToast, logoUrl, onLogoChange, storeName }) {
@@ -44,15 +45,12 @@ export default function SettingsPage({ theme, ownerId, nicheId, showToast, logoU
     const file = fileList?.[0];
     if (!file) return;
     setUploadingLogo(true);
-    const ext = file.name.split(".").pop();
-    const path = `${ownerId}/logo-${crypto.randomUUID()}.${ext}`;
-    const { error: uploadError } = await supabase.storage.from("product-images").upload(path, file);
-    if (uploadError) { showToast("Erro ao enviar a logo.", "err"); setUploadingLogo(false); return; }
-    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-    const { error } = await updateProfileLogo(ownerId, data.publicUrl);
+    const { url, error: uploadError } = await uploadLogoFile(ownerId, file);
+    if (uploadError || !url) { showToast("Erro ao enviar a logo.", "err"); setUploadingLogo(false); return; }
+    const { error } = await updateProfileLogo(ownerId, url);
     setUploadingLogo(false);
     if (error) { showToast("Erro ao salvar a logo.", "err"); return; }
-    onLogoChange(data.publicUrl);
+    onLogoChange(url);
     showToast("Logo atualizada.");
   };
 
@@ -154,7 +152,139 @@ export default function SettingsPage({ theme, ownerId, nicheId, showToast, logoU
           remove={deleteCategory}
         />
       </div>
+
+      <PhotosCard theme={theme} ownerId={ownerId} showToast={showToast} onLogoChange={onLogoChange} />
     </div>
+  );
+}
+
+const formatMB = (bytes) => (bytes / (1024 * 1024)).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB";
+
+function PhotosCard({ theme, ownerId, showToast, onLogoChange }) {
+  const [progress, setProgress] = useState(null); // { done, total } enquanto otimiza
+  const [stopping, setStopping] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [orphans, setOrphans] = useState(null); // null = ainda não procurou
+  const stopRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  // Saiu da página no meio: para depois da foto atual (o que já foi trocado fica consistente).
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; stopRef.current = true; };
+  }, []);
+
+  const busy = !!progress || scanning || deleting;
+
+  const runOptimize = async () => {
+    stopRef.current = false;
+    setStopping(false);
+    setOrphans(null);
+    setProgress({ done: 0, total: 0 });
+    try {
+      const res = await optimizePhotos({
+        ownerId,
+        onProgress: (done, total) => { if (mountedRef.current) setProgress({ done, total }); },
+        shouldStop: () => stopRef.current,
+      });
+      if (res.logoUrl) onLogoChange(res.logoUrl);
+      if (!mountedRef.current) return;
+      const parts = [];
+      if (res.converted === 0 && res.failed === 0 && !res.stopped) parts.push("Todas as fotos já estão otimizadas.");
+      else {
+        parts.push(`${res.converted} ${res.converted === 1 ? "foto otimizada" : "fotos otimizadas"}`);
+        if (res.converted > 0) parts[0] += ` (${formatMB(res.bytesBefore)} → ${formatMB(res.bytesAfter)})`;
+        if (res.failed > 0) parts.push(`${res.failed} não ${res.failed === 1 ? "pôde ser otimizada" : "puderam ser otimizadas"} (a original foi mantida)`);
+        if (res.stopped) parts.push("parado — rode de novo pra continuar");
+      }
+      showToast(parts.join("; ") + (parts[0].endsWith(".") ? "" : "."), res.failed > 0 ? "err" : undefined);
+    } catch {
+      if (mountedRef.current) showToast("Erro ao otimizar as fotos. Nada foi apagado; tente de novo.", "err");
+    } finally {
+      if (mountedRef.current) { setProgress(null); setStopping(false); }
+    }
+  };
+
+  const stop = () => { stopRef.current = true; setStopping(true); };
+
+  const scan = async () => {
+    setScanning(true);
+    try {
+      const list = await listOrphans(ownerId);
+      if (mountedRef.current) setOrphans(list);
+    } catch {
+      if (mountedRef.current) showToast("Erro ao procurar arquivos sem uso.", "err");
+    } finally {
+      if (mountedRef.current) setScanning(false);
+    }
+  };
+
+  const orphanBytes = (orphans || []).reduce((s, f) => s + f.size, 0);
+
+  const removeOrphans = async () => {
+    if (!orphans?.length) return;
+    const n = orphans.length;
+    if (!window.confirm(`Apagar ${n} ${n === 1 ? "arquivo sem uso" : "arquivos sem uso"} (${formatMB(orphanBytes)})? Essa ação não pode ser desfeita.`)) return;
+    setDeleting(true);
+    let error;
+    try {
+      ({ error } = await deleteFiles(orphans.map((f) => f.path)));
+    } catch (e) {
+      error = e || new Error("Falha ao apagar");
+    }
+    if (!mountedRef.current) return;
+    setDeleting(false);
+    setOrphans(null);
+    if (error) { showToast("Erro ao apagar alguns arquivos. Procure de novo pra ver o que sobrou.", "err"); return; }
+    showToast(`${n} ${n === 1 ? "arquivo apagado" : "arquivos apagados"}.`);
+  };
+
+  return (
+    <Card theme={theme} style={{ padding: 24, marginTop: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+        <Images size={16} color={theme.primary} />
+        <div style={{ fontSize: 16, fontWeight: 800 }}>Fotos</div>
+      </div>
+      <div style={{ fontSize: 12.5, color: theme.textMuted, marginBottom: 16, lineHeight: 1.5 }}>
+        Fotos novas já são reduzidas automaticamente. Aqui dá pra reduzir as fotos enviadas antes
+        (deixando o app e o catálogo mais leves) e apagar arquivos que nenhum cadastro usa mais.
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        {progress ? (
+          <>
+            <Spinner theme={theme} />
+            <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+              {progress.total ? `Otimizando ${progress.done} de ${progress.total}…` : "Preparando…"}
+            </span>
+            <Button theme={theme} variant="ghost" onClick={stop} disabled={stopping}>
+              <Square size={14} /> {stopping ? "Parando…" : "Parar"}
+            </Button>
+          </>
+        ) : (
+          <Button theme={theme} onClick={runOptimize} disabled={busy}><Images size={14} /> Otimizar fotos</Button>
+        )}
+        <Button theme={theme} variant="ghost" onClick={scan} disabled={busy}>
+          {scanning ? <Spinner theme={theme} /> : <Search size={14} />} Procurar arquivos sem uso
+        </Button>
+      </div>
+
+      {orphans && (
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 14, fontSize: 13.5 }}>
+          {orphans.length === 0 ? (
+            <span style={{ color: theme.textMuted }}>Nenhum arquivo sem uso.</span>
+          ) : (
+            <>
+              <span>{orphans.length} {orphans.length === 1 ? "arquivo sem uso" : "arquivos sem uso"} ({formatMB(orphanBytes)})</span>
+              <Button theme={theme} variant="danger" onClick={removeOrphans} disabled={busy}>
+                {deleting ? <Spinner theme={theme} /> : <Trash2 size={14} />} Apagar
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
   );
 }
 
