@@ -1,10 +1,11 @@
-import React, { lazy, Suspense } from "react";
+import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
+import { lazyWithReload } from "./lazyWithReload.js";
 
 // Cada entrada carrega só o que usa: o catálogo público (clientes, sem login)
 // não baixa o app inteiro, e o app não baixa o catálogo.
-const App = lazy(() => import("./App.jsx"));
-const PublicCatalog = lazy(() => import("./pages/PublicCatalog.jsx"));
+const App = lazyWithReload(() => import("./App.jsx"));
+const PublicCatalog = lazyWithReload(() => import("./pages/PublicCatalog.jsx"));
 
 // PWA/service worker desativado por enquanto: estava servindo telas antigas
 // em cache (inclusive o HTML) e mascarando mudanças de verdade durante o

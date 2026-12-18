@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
+import React, { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import {
   LayoutDashboard, Boxes, ShoppingBag, Settings2, Tag,
   ShieldCheck, FileText, LogOut, CheckCircle2, AlertTriangle, Menu, TrendingUp, Layers, ShoppingCart, Bell, UserCircle, History,
@@ -7,17 +7,18 @@ import { supabase } from "./supabaseClient";
 import { FALLBACK_THEME, SERIF } from "./theme";
 import Login from "./pages/Login.jsx";
 import { Spinner } from "./components/ui.jsx";
+import { lazyWithReload } from "./lazyWithReload.js";
 // Telas carregadas sob demanda (Login fica no pacote inicial)
-const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
-const Materials = lazy(() => import("./pages/Materials.jsx"));
-const Products = lazy(() => import("./pages/Products.jsx"));
-const Kits = lazy(() => import("./pages/Kits.jsx"));
-const Sales = lazy(() => import("./pages/Sales.jsx"));
-const SalesHistory = lazy(() => import("./pages/SalesHistory.jsx"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"));
-const Admin = lazy(() => import("./pages/Admin.jsx"));
-const Quotes = lazy(() => import("./pages/Quotes.jsx"));
-const Reports = lazy(() => import("./pages/Reports.jsx"));
+const Dashboard = lazyWithReload(() => import("./pages/Dashboard.jsx"));
+const Materials = lazyWithReload(() => import("./pages/Materials.jsx"));
+const Products = lazyWithReload(() => import("./pages/Products.jsx"));
+const Kits = lazyWithReload(() => import("./pages/Kits.jsx"));
+const Sales = lazyWithReload(() => import("./pages/Sales.jsx"));
+const SalesHistory = lazyWithReload(() => import("./pages/SalesHistory.jsx"));
+const SettingsPage = lazyWithReload(() => import("./pages/SettingsPage.jsx"));
+const Admin = lazyWithReload(() => import("./pages/Admin.jsx"));
+const Quotes = lazyWithReload(() => import("./pages/Quotes.jsx"));
+const Reports = lazyWithReload(() => import("./pages/Reports.jsx"));
 
 function initials(name) {
   return (name || "")
@@ -210,36 +211,36 @@ export default function App() {
 
         <div className="app-content" style={{ padding: "32px 44px 60px", display: "flex", flexDirection: "column", gap: 22 }}>
           <Suspense fallback={<div style={{ display: "flex", justifyContent: "center", padding: 40, color: theme.textMuted }}><Spinner theme={theme} size={22} /></div>}>
-          {tab === "dashboard" && <Dashboard theme={theme} ownerId={ownerId} ownerName={profile.full_name} logoUrl={profile.logo_url} showToast={showToast} onQuickNavigate={navigateTo} />}
-          {tab === "materiais" && (
-            <Materials
-              theme={theme} ownerId={ownerId} showToast={showToast} maxMaterials={plan?.max_materials}
-              autoOpenNew={autoOpenTab === "materiais"} onConsumeAutoOpen={() => setAutoOpenTab(null)}
-            />
-          )}
-          {tab === "produtos" && (
-            <Products
-              theme={theme} ownerId={ownerId} nicheId={nicheId} showToast={showToast} maxProducts={plan?.max_products}
-              autoOpenNew={autoOpenTab === "produtos"} onConsumeAutoOpen={() => setAutoOpenTab(null)}
-            />
-          )}
-          {tab === "kits" && <Kits theme={theme} ownerId={ownerId} nicheId={nicheId} showToast={showToast} maxProducts={plan?.max_products} />}
-          {tab === "vendas" && <Sales theme={theme} ownerId={ownerId} showToast={showToast} />}
-          {tab === "historico_vendas" && <SalesHistory theme={theme} showToast={showToast} />}
-          {tab === "orcamentos" && <Quotes theme={theme} showToast={showToast} ownerName={profile.full_name} logoUrl={profile.logo_url} />}
-          {tab === "relatorios" && <Reports theme={theme} />}
-          {tab === "config" && (
-            <SettingsPage
-              theme={theme}
-              ownerId={ownerId}
-              nicheId={nicheId}
-              showToast={showToast}
-              logoUrl={profile.logo_url}
-              storeName={profile.full_name}
-              onLogoChange={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
-            />
-          )}
-          {tab === "admin" && isAdmin && <Admin theme={theme} />}
+            {tab === "dashboard" && <Dashboard theme={theme} ownerId={ownerId} ownerName={profile.full_name} logoUrl={profile.logo_url} showToast={showToast} onQuickNavigate={navigateTo} />}
+            {tab === "materiais" && (
+              <Materials
+                theme={theme} ownerId={ownerId} showToast={showToast} maxMaterials={plan?.max_materials}
+                autoOpenNew={autoOpenTab === "materiais"} onConsumeAutoOpen={() => setAutoOpenTab(null)}
+              />
+            )}
+            {tab === "produtos" && (
+              <Products
+                theme={theme} ownerId={ownerId} nicheId={nicheId} showToast={showToast} maxProducts={plan?.max_products}
+                autoOpenNew={autoOpenTab === "produtos"} onConsumeAutoOpen={() => setAutoOpenTab(null)}
+              />
+            )}
+            {tab === "kits" && <Kits theme={theme} ownerId={ownerId} nicheId={nicheId} showToast={showToast} maxProducts={plan?.max_products} />}
+            {tab === "vendas" && <Sales theme={theme} ownerId={ownerId} showToast={showToast} />}
+            {tab === "historico_vendas" && <SalesHistory theme={theme} showToast={showToast} />}
+            {tab === "orcamentos" && <Quotes theme={theme} showToast={showToast} ownerName={profile.full_name} logoUrl={profile.logo_url} />}
+            {tab === "relatorios" && <Reports theme={theme} />}
+            {tab === "config" && (
+              <SettingsPage
+                theme={theme}
+                ownerId={ownerId}
+                nicheId={nicheId}
+                showToast={showToast}
+                logoUrl={profile.logo_url}
+                storeName={profile.full_name}
+                onLogoChange={(url) => setProfile((p) => ({ ...p, logo_url: url }))}
+              />
+            )}
+            {tab === "admin" && isAdmin && <Admin theme={theme} />}
           </Suspense>
         </div>
       </div>
