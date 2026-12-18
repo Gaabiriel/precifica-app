@@ -176,18 +176,22 @@ export async function saveProduct(ownerId, nicheId, p) {
     const { id, ...upd } = payload;
     const { error } = await supabase.from("products").update(upd).eq("id", id);
     if (error) return { error };
-    await supabase.from("product_materials").delete().eq("product_id", id);
-    await supabase.from("product_kit_items").delete().eq("kit_product_id", id);
+    const delMat = await supabase.from("product_materials").delete().eq("product_id", id);
+    if (delMat.error) return { error: delMat.error };
+    const delKit = await supabase.from("product_kit_items").delete().eq("kit_product_id", id);
+    if (delKit.error) return { error: delKit.error };
   } else {
     const { data, error } = await supabase.from("products").insert(payload).select().single();
     if (error) return { error };
     productId = data.id;
   }
   if ((bom || []).length) {
-    await supabase.from("product_materials").insert(bom.map((b) => ({ product_id: productId, material_id: b.material_id, qty: b.qty })));
+    const { error } = await supabase.from("product_materials").insert(bom.map((b) => ({ product_id: productId, material_id: b.material_id, qty: b.qty })));
+    if (error) return { error };
   }
   if ((kitItems || []).length) {
-    await supabase.from("product_kit_items").insert(kitItems.map((k) => ({ kit_product_id: productId, item_product_id: k.item_product_id, qty: k.qty })));
+    const { error } = await supabase.from("product_kit_items").insert(kitItems.map((k) => ({ kit_product_id: productId, item_product_id: k.item_product_id, qty: k.qty })));
+    if (error) return { error };
   }
   return { error: null };
 }
