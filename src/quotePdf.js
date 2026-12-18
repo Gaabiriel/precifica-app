@@ -1,9 +1,8 @@
 // Orçamento em PDF: o layout é montado em HTML (fora da tela), fotografado com
 // html2canvas e fatiado em páginas A4 no jsPDF — assim o PDF sai igual ao
 // layout, com as fontes e o visual do ateliê.
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import { brl } from "./pricing.js";
+import { thumbUrl } from "./images.js";
 
 export const DEFAULT_THANKS = "Agradecemos a preferência";
 
@@ -413,10 +412,12 @@ function ensureFonts() {
  * discount_type, discount_value, general_conditions, ownerName, logoUrl }.
  */
 export async function downloadQuotePdf(quote) {
+  // jspdf e html2canvas são pesados: só baixam quando o PDF é gerado
+  const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([import("jspdf"), import("html2canvas")]);
   const calc = computeQuote(quote.items, quote.discount_type, quote.discount_value);
   const [logo, thumbs] = await Promise.all([
     quote.logoUrl ? loadLogo(quote.logoUrl) : null,
-    Promise.all(calc.lines.map((l) => (l.image_url ? loadThumb(l.image_url) : null))),
+    Promise.all(calc.lines.map((l) => (l.image_url ? loadThumb(thumbUrl(l.image_url)) : null))),
     ensureFonts(),
   ]);
 

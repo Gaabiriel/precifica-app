@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
 import {
   LayoutDashboard, Boxes, ShoppingBag, Settings2, Tag,
   ShieldCheck, FileText, LogOut, CheckCircle2, AlertTriangle, Menu, TrendingUp, Layers, ShoppingCart, Bell, UserCircle, History,
@@ -6,16 +6,18 @@ import {
 import { supabase } from "./supabaseClient";
 import { FALLBACK_THEME, SERIF } from "./theme";
 import Login from "./pages/Login.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import Materials from "./pages/Materials.jsx";
-import Products from "./pages/Products.jsx";
-import Kits from "./pages/Kits.jsx";
-import Sales from "./pages/Sales.jsx";
-import SalesHistory from "./pages/SalesHistory.jsx";
-import SettingsPage from "./pages/SettingsPage.jsx";
-import Admin from "./pages/Admin.jsx";
-import Quotes from "./pages/Quotes.jsx";
-import Reports from "./pages/Reports.jsx";
+import { Spinner } from "./components/ui.jsx";
+// Telas carregadas sob demanda (Login fica no pacote inicial)
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const Materials = lazy(() => import("./pages/Materials.jsx"));
+const Products = lazy(() => import("./pages/Products.jsx"));
+const Kits = lazy(() => import("./pages/Kits.jsx"));
+const Sales = lazy(() => import("./pages/Sales.jsx"));
+const SalesHistory = lazy(() => import("./pages/SalesHistory.jsx"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"));
+const Admin = lazy(() => import("./pages/Admin.jsx"));
+const Quotes = lazy(() => import("./pages/Quotes.jsx"));
+const Reports = lazy(() => import("./pages/Reports.jsx"));
 
 function initials(name) {
   return (name || "")
@@ -207,6 +209,7 @@ export default function App() {
         </div>
 
         <div className="app-content" style={{ padding: "32px 44px 60px", display: "flex", flexDirection: "column", gap: 22 }}>
+          <Suspense fallback={<div style={{ display: "flex", justifyContent: "center", padding: 40, color: theme.textMuted }}><Spinner theme={theme} size={22} /></div>}>
           {tab === "dashboard" && <Dashboard theme={theme} ownerId={ownerId} ownerName={profile.full_name} logoUrl={profile.logo_url} showToast={showToast} onQuickNavigate={navigateTo} />}
           {tab === "materiais" && (
             <Materials
@@ -237,6 +240,7 @@ export default function App() {
             />
           )}
           {tab === "admin" && isAdmin && <Admin theme={theme} />}
+          </Suspense>
         </div>
       </div>
 
