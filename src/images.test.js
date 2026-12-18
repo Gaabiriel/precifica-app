@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("./supabaseClient", () => ({ supabase: {} }));
 
-import { isOptimizedUrl, thumbUrl, storagePathFromUrl, variantPaths } from "./images";
+import { isOptimizedUrl, thumbUrl, storagePathFromUrl, variantPaths, resizeToBlob } from "./images";
 
 const U = "https://x.supabase.co/storage/v1/object/public/product-images/";
 
@@ -45,5 +45,26 @@ describe("storagePathFromUrl", () => {
 describe("variantPaths", () => {
   it("monta os caminhos", () => {
     expect(variantPaths("o", "id", "webp")).toEqual({ main: "o/id_m.webp", thumb: "o/id_t.webp" });
+  });
+});
+
+describe("resizeToBlob (decodificação)", () => {
+  it("pede ao createImageBitmap para respeitar a orientação EXIF", async () => {
+    const bmp = { width: 2000, height: 1000, close: vi.fn() };
+    const cib = vi.fn(async () => bmp);
+    const ctx = { drawImage: vi.fn(), fillRect: vi.fn() };
+    const canvas = { getContext: () => ctx, toBlob: (cb, type) => cb(new Blob(["x"], { type })) };
+    vi.stubGlobal("createImageBitmap", cib);
+    vi.stubGlobal("document", { createElement: () => canvas });
+    try {
+      const src = new Blob(["img"]);
+      const out = await resizeToBlob(src, 1600, "image/webp", 0.82);
+      expect(cib).toHaveBeenCalledWith(src, { imageOrientation: "from-image" });
+      expect(ctx.drawImage).toHaveBeenCalledWith(bmp, 0, 0, 1600, 800);
+      expect(out.type).toBe("image/webp");
+      expect(bmp.close).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

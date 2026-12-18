@@ -492,11 +492,16 @@ export function Lightbox({ images, index = 0, onChangeIndex, onClose }) {
   );
 }
 
-export function Carousel({ theme, images, height = 200 }) {
+export function Carousel({ theme, images, height = 200, sizes = "(max-width: 600px) 100vw, 320px" }) {
   const [idx, setIdx] = React.useState(0);
   const [lightbox, setLightbox] = React.useState(false);
   const list = images && images.length ? images : [];
   const current = Math.min(idx, Math.max(list.length - 1, 0));
+  const url = list[current];
+  const thumb = url ? thumbUrl(url) : url;
+  // Foto otimizada: o navegador escolhe a miniatura (480) ou a principal (1600) conforme a tela.
+  // Foto antiga (sem variante): só a original, como antes.
+  const srcSetProps = thumb !== url ? { srcSet: `${thumb} 480w, ${url} 1600w`, sizes } : {};
   if (list.length === 0) {
     return (
       <div style={{ height, background: theme.surfaceAlt, display: "flex", alignItems: "center", justifyContent: "center", color: theme.textMuted, borderRadius: 8 }}>
@@ -506,7 +511,7 @@ export function Carousel({ theme, images, height = 200 }) {
   }
   return (
     <div style={{ position: "relative", height, borderRadius: 8, overflow: "hidden", background: theme.surfaceAlt }}>
-      <img src={thumbUrl(list[current])} loading="lazy" decoding="async" alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
+      <img src={thumb} {...srcSetProps} loading="lazy" decoding="async" alt="" onClick={() => setLightbox(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", cursor: "zoom-in" }} />
       {list.length > 1 && (
         <>
           <button onClick={() => setIdx((current - 1 + list.length) % list.length)} style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", width: 28, height: 28, borderRadius: "50%", border: "none", background: "rgba(0,0,0,0.45)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>

@@ -9,16 +9,16 @@ import Login from "./pages/Login.jsx";
 import { Spinner } from "./components/ui.jsx";
 import { lazyWithReload } from "./lazyWithReload.js";
 // Telas carregadas sob demanda (Login fica no pacote inicial)
-const Dashboard = lazyWithReload(() => import("./pages/Dashboard.jsx"));
-const Materials = lazyWithReload(() => import("./pages/Materials.jsx"));
-const Products = lazyWithReload(() => import("./pages/Products.jsx"));
-const Kits = lazyWithReload(() => import("./pages/Kits.jsx"));
-const Sales = lazyWithReload(() => import("./pages/Sales.jsx"));
-const SalesHistory = lazyWithReload(() => import("./pages/SalesHistory.jsx"));
-const SettingsPage = lazyWithReload(() => import("./pages/SettingsPage.jsx"));
-const Admin = lazyWithReload(() => import("./pages/Admin.jsx"));
-const Quotes = lazyWithReload(() => import("./pages/Quotes.jsx"));
-const Reports = lazyWithReload(() => import("./pages/Reports.jsx"));
+const Dashboard = lazyWithReload(() => import("./pages/Dashboard.jsx"), "Dashboard");
+const Materials = lazyWithReload(() => import("./pages/Materials.jsx"), "Materials");
+const Products = lazyWithReload(() => import("./pages/Products.jsx"), "Products");
+const Kits = lazyWithReload(() => import("./pages/Kits.jsx"), "Kits");
+const Sales = lazyWithReload(() => import("./pages/Sales.jsx"), "Sales");
+const SalesHistory = lazyWithReload(() => import("./pages/SalesHistory.jsx"), "SalesHistory");
+const SettingsPage = lazyWithReload(() => import("./pages/SettingsPage.jsx"), "SettingsPage");
+const Admin = lazyWithReload(() => import("./pages/Admin.jsx"), "Admin");
+const Quotes = lazyWithReload(() => import("./pages/Quotes.jsx"), "Quotes");
+const Reports = lazyWithReload(() => import("./pages/Reports.jsx"), "Reports");
 
 function initials(name) {
   return (name || "")

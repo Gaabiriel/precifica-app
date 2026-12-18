@@ -4,8 +4,8 @@ import { lazyWithReload } from "./lazyWithReload.js";
 
 // Cada entrada carrega só o que usa: o catálogo público (clientes, sem login)
 // não baixa o app inteiro, e o app não baixa o catálogo.
-const App = lazyWithReload(() => import("./App.jsx"));
-const PublicCatalog = lazyWithReload(() => import("./pages/PublicCatalog.jsx"));
+const App = lazyWithReload(() => import("./App.jsx"), "App");
+const PublicCatalog = lazyWithReload(() => import("./pages/PublicCatalog.jsx"), "PublicCatalog");
 
 // PWA/service worker desativado por enquanto: estava servindo telas antigas
 // em cache (inclusive o HTML) e mascarando mudanças de verdade durante o

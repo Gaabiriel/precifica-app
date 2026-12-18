@@ -46,7 +46,8 @@ export function variantPaths(ownerId, id, ext) {
 async function decode(source) {
   if (typeof createImageBitmap === "function") {
     try {
-      const bmp = await createImageBitmap(source);
+      // from-image: aplica a orientação EXIF (foto de celular não sai deitada).
+      const bmp = await createImageBitmap(source, { imageOrientation: "from-image" });
       return { img: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close?.() };
     } catch {
       // fall through to <img>

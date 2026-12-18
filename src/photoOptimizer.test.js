@@ -3,18 +3,21 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // Supabase falso em memória: tabelas + bucket, com o encadeamento usado pelo otimizador.
 const fake = vi.hoisted(() => {
   const BASE = "https://x.supabase.co/storage/v1/object/public/product-images/";
-  const state = { tables: {}, files: new Set(), failUpdate: null, removed: [] };
+  // maxRows: limite de linhas por resposta do servidor (como o max-rows do PostgREST); null = sem limite.
+  // listedFiles: o que bucket.list devolve (objetos com name/created_at/metadata).
+  const state = { tables: {}, files: new Set(), failUpdate: null, removed: [], maxRows: null, rangeCalls: 0, listedFiles: [] };
   const match = (row, filters) => filters.every((f) => f(row));
   function query(table) {
     const filters = [];
     let op = "select";
     let patch = null;
     let mode = "many";
+    let range = null;
     const q = {
       select() { return q; },
       order() { return q; },
       limit() { return q; },
-      range() { return q; },
+      range(from, to) { state.rangeCalls++; range = [from, to]; return q; },
       eq(col, val) { filters.push((r) => r[col] === val); return q; },
       contains(col, vals) { filters.push((r) => vals.every((v) => (r[col] || []).includes(v))); return q; },
       update(p) { op = "update"; patch = p; return q; },
@@ -27,7 +30,11 @@ const fake = vi.hoisted(() => {
             if (state.failUpdate && state.failUpdate(table, rows, patch)) return resolve({ data: null, error: { message: "falhou" } });
             rows.forEach((r) => Object.assign(r, structuredClone(patch)));
           }
-          const data = structuredClone(rows);
+          let data = structuredClone(rows);
+          if (range) {
+            data = data.slice(range[0], range[1] + 1);
+            if (state.maxRows != null) data = data.slice(0, state.maxRows);
+          }
           resolve({ data: mode === "one" ? data[0] ?? null : data, error: null });
         } catch (e) { reject(e); }
       },
@@ -38,6 +45,7 @@ const fake = vi.hoisted(() => {
     async upload(path) { state.files.add(path); return { error: null }; },
     async remove(paths) { paths.forEach((p) => { state.files.delete(p); state.removed.push(p); }); return { error: null }; },
     getPublicUrl(path) { return { data: { publicUrl: BASE + path } }; },
+    async list(_folder, { limit, offset }) { return { data: state.listedFiles.slice(offset, offset + limit), error: null }; },
   };
   const supabase = { from: query, storage: { from: () => bucket } };
   return { state, supabase };
@@ -53,7 +61,7 @@ vi.mock("./images", async (importOriginal) => {
   };
 });
 
-import { collectReferences, urlsToOptimize, logoToOptimize, patchFor, findOrphans, optimizePhotos } from "./photoOptimizer";
+import { collectReferences, urlsToOptimize, logoToOptimize, patchFor, findOrphans, optimizePhotos, listOrphans, loadAccountImages } from "./photoOptimizer";
 
 const U = "https://x.supabase.co/storage/v1/object/public/product-images/";
 
@@ -155,6 +163,7 @@ describe("optimizePhotos", () => {
     fake.state.files = new Set(["o/a.jpg", "o/b_m.webp", "o/b_t.webp", "o/logo-1.png", "outro/z.jpg"]);
     fake.state.failUpdate = null;
     fake.state.removed = [];
+    fake.state.maxRows = null;
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["x".repeat(1000)]) })));
   });
 
@@ -194,5 +203,40 @@ describe("optimizePhotos", () => {
     const res = await optimizePhotos({ ownerId: "o", shouldStop: () => true });
     expect(res).toMatchObject({ converted: 0, stopped: true });
     expect(fake.state.removed).toEqual([]);
+  });
+});
+
+describe("paginação com limite do servidor (max-rows menor que a página)", () => {
+  const old = "2026-01-01T00:00:00Z";
+
+  beforeEach(() => {
+    const prods = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, owner_id: "o", image_urls: [U + `o/f${i}.jpg`], image_url: null }));
+    fake.state.tables = {
+      products: prods,
+      materials: [
+        { id: "m0", owner_id: "o", image_urls: [U + "o/g0.jpg"], image_url: null },
+        { id: "m1", owner_id: "o", image_urls: [], image_url: U + "o/g1.jpg" },
+        { id: "m2", owner_id: "o", image_urls: [U + "o/g2.jpg"], image_url: null },
+      ],
+      profiles: [{ id: "o", logo_url: null }],
+    };
+    fake.state.maxRows = 2; // o servidor devolve no máximo 2 linhas por pedido
+    fake.state.rangeCalls = 0;
+    fake.state.listedFiles = [
+      ...[0, 1, 2, 3, 4].map((i) => ({ name: `f${i}.jpg`, created_at: old, metadata: { size: 10 } })),
+      ...[0, 1, 2].map((i) => ({ name: `g${i}.jpg`, created_at: old, metadata: { size: 10 } })),
+      { name: "sobra.jpg", created_at: old, metadata: { size: 42 } },
+    ];
+  });
+
+  it("carrega todas as linhas pedindo páginas até vir uma vazia", async () => {
+    const res = await loadAccountImages("o");
+    expect(res.products.map((r) => r.id)).toEqual(["p0", "p1", "p2", "p3", "p4"]);
+    expect(res.materials.map((r) => r.id)).toEqual(["m0", "m1", "m2"]);
+    expect(fake.state.rangeCalls).toBe(4 + 3); // 3 páginas + 1 vazia; 2 páginas + 1 vazia
+  });
+
+  it("listOrphans não acusa como sobra as fotos de linhas além da primeira página", async () => {
+    expect(await listOrphans("o")).toEqual([{ path: "o/sobra.jpg", size: 42 }]);
   });
 });

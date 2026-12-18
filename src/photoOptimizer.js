@@ -100,13 +100,15 @@ export function findOrphans(files, ownerId, referencedUrls, now) {
 
 // ---- Acesso ao Supabase ----
 
+// Pede páginas até vir uma VAZIA: o servidor pode limitar cada resposta a menos linhas
+// que PAGE (max-rows), e parar na primeira página curta deixaria linhas de fora.
 async function fetchAllPaged(build) {
   const rows = [];
   for (;;) {
     const { data, error } = await build().range(rows.length, rows.length + PAGE - 1);
     if (error) throw error;
-    rows.push(...(data || []));
-    if (!data || data.length < PAGE) return rows;
+    if (!data || data.length === 0) return rows;
+    rows.push(...data);
   }
 }
 

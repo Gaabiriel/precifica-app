@@ -246,9 +246,12 @@ function PhotosCard({ theme, ownerId, showToast, onLogoChange }) {
         <Images size={16} color={theme.primary} />
         <div style={{ fontSize: 16, fontWeight: 800 }}>Fotos</div>
       </div>
-      <div style={{ fontSize: 12.5, color: theme.textMuted, marginBottom: 16, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12.5, color: theme.textMuted, marginBottom: 6, lineHeight: 1.5 }}>
         Fotos novas já são reduzidas automaticamente. Aqui dá pra reduzir as fotos enviadas antes
         (deixando o app e o catálogo mais leves) e apagar arquivos que nenhum cadastro usa mais.
+      </div>
+      <div style={{ fontSize: 12.5, color: theme.textMuted, marginBottom: 16, lineHeight: 1.5 }}>
+        Evite editar produtos e materiais em outro aparelho enquanto otimiza.
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
