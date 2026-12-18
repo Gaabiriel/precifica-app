@@ -12,19 +12,30 @@ export function shouldReload(flagValue) {
  * antigo some e a aba aberta pede um nome que nao existe mais), recarrega a
  * pagina uma unica vez; se ja tentou, repassa o erro. Sucesso limpa a marca.
  */
+export function defaultGetStorage() {
+  return sessionStorage; // pode lancar SecurityError em alguns navegadores
+}
+
 export async function loadWithReload(importer, {
-  storage = typeof sessionStorage !== "undefined" ? sessionStorage : null,
+  getStorage = defaultGetStorage,
   reload = () => window.location.reload(),
 } = {}) {
-  const get = () => { try { return storage?.getItem(FLAG); } catch { return null; } };
-  const set = (v) => { try { v ? storage?.setItem(FLAG, "1") : storage?.removeItem(FLAG); } catch { /* sem storage */ } };
+  let storage = null;
+  try { storage = getStorage() || null; } catch { storage = null; }
   try {
     const mod = await importer();
-    set(false);
+    try { storage?.removeItem(FLAG); } catch { /* sem storage */ }
     return mod;
   } catch (err) {
-    if (!shouldReload(get())) throw err;
-    set(true);
+    // So recarrega se a marca anti-loop puder ser lida E gravada; senao repassa o erro.
+    let canReload = false;
+    try {
+      if (storage && shouldReload(storage.getItem(FLAG))) {
+        storage.setItem(FLAG, "1");
+        canReload = true;
+      }
+    } catch { canReload = false; }
+    if (!canReload) throw err;
     reload();
     return new Promise(() => {}); // a pagina esta recarregando
   }

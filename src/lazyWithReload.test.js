@@ -19,7 +19,7 @@ describe("loadWithReload", () => {
     storage.setItem("chunk-reload-tried", "1");
     const reload = vi.fn();
     const mod = { default: 1 };
-    await expect(loadWithReload(() => Promise.resolve(mod), { storage, reload })).resolves.toBe(mod);
+    await expect(loadWithReload(() => Promise.resolve(mod), { getStorage: () => storage, reload })).resolves.toBe(mod);
     expect(storage.getItem("chunk-reload-tried")).toBeNull();
     expect(reload).not.toHaveBeenCalled();
   });
@@ -27,7 +27,7 @@ describe("loadWithReload", () => {
   it("na primeira falha marca e recarrega uma vez", async () => {
     const storage = makeStorage();
     const reload = vi.fn();
-    const p = loadWithReload(() => Promise.reject(new Error("404")), { storage, reload });
+    const p = loadWithReload(() => Promise.reject(new Error("404")), { getStorage: () => storage, reload });
     await new Promise((r) => setTimeout(r, 0));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(storage.getItem("chunk-reload-tried")).toBe("1");
@@ -38,14 +38,41 @@ describe("loadWithReload", () => {
     const storage = makeStorage();
     storage.setItem("chunk-reload-tried", "1");
     const reload = vi.fn();
-    await expect(loadWithReload(() => Promise.reject(new Error("404")), { storage, reload })).rejects.toThrow("404");
+    await expect(loadWithReload(() => Promise.reject(new Error("404")), { getStorage: () => storage, reload })).rejects.toThrow("404");
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it("funciona sem storage (so recarrega, sem quebrar)", async () => {
+  it("sem storage nao recarrega (evita loop) e repassa o erro", async () => {
     const reload = vi.fn();
-    loadWithReload(() => Promise.reject(new Error("x")), { storage: null, reload });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(reload).toHaveBeenCalledTimes(1);
+    await expect(loadWithReload(() => Promise.reject(new Error("x")), { getStorage: () => null, reload })).rejects.toThrow("x");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("getItem lancando: nao recarrega e repassa o erro", async () => {
+    const reload = vi.fn();
+    const storage = { getItem: () => { throw new Error("denied"); }, setItem: () => {}, removeItem: () => {} };
+    await expect(loadWithReload(() => Promise.reject(new Error("x")), { getStorage: () => storage, reload })).rejects.toThrow("x");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("setItem lancando: nao recarrega e repassa o erro", async () => {
+    const reload = vi.fn();
+    const storage = { getItem: () => null, setItem: () => { throw new Error("quota"); }, removeItem: () => {} };
+    await expect(loadWithReload(() => Promise.reject(new Error("x")), { getStorage: () => storage, reload })).rejects.toThrow("x");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("acesso ao sessionStorage lancando nao quebra um import com sucesso", async () => {
+    const reload = vi.fn();
+    const mod = { default: 2 };
+    const getStorage = () => { throw new Error("SecurityError"); };
+    await expect(loadWithReload(() => Promise.resolve(mod), { getStorage, reload })).resolves.toBe(mod);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("removeItem lancando nao quebra um import com sucesso", async () => {
+    const storage = { getItem: () => null, setItem: () => {}, removeItem: () => { throw new Error("x"); } };
+    const mod = { default: 3 };
+    await expect(loadWithReload(() => Promise.resolve(mod), { getStorage: () => storage, reload: vi.fn() })).resolves.toBe(mod);
   });
 });
